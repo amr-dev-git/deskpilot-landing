@@ -250,7 +250,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-bet
       <a href="#how">How it works</a><a href="#modes">Modes</a><a href="#use-cases">Use cases</a>
       <a href="#security">Safety</a><a href="#mcp">MCP</a><a href="#faq">FAQ</a><a href="#install">Install</a>
     </nav>
-    <a class="btn btn-primary" href="https://github.com/amr-dev-git/deskpilot/releases/latest/download/DeskPilot-0.2.0-win-x64-Setup.exe" target="_blank" rel="noopener">Download for Windows</a>
+    <a class="btn btn-primary" id="nav-download" href="https://github.com/amr-dev-git/deskpilot/releases/latest" target="_blank" rel="noopener">Download for Windows</a>
   </div>
 </header>
 
@@ -264,7 +264,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-bet
         <h1>Talk.<br>It clicks.</h1>
         <p class="lede">The free, open-source voice and vision AI co-pilot for Windows. Say it, and DeskPilot clicks, types and scrolls for you.</p>
         <div class="row">
-          <a class="btn btn-primary" href="https://github.com/amr-dev-git/deskpilot/releases/latest/download/DeskPilot-0.2.0-win-x64-Setup.exe" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Download for Windows</a>
+          <a class="btn btn-primary" id="hero-download" href="https://github.com/amr-dev-git/deskpilot/releases/latest" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Download for Windows</a>
           <a class="btn btn-line" href="https://github.com/amr-dev-git/deskpilot" target="_blank" rel="noopener">View on GitHub</a>
         </div>
         <div class="chips"><span>MIT license</span><span>Windows UI Automation</span><span>Local encrypted vault</span></div>
@@ -472,6 +472,12 @@ DESKPILOT_MCP_TOKEN=change-me
         <p style="color:var(--muted);font-size:14.5px;margin:12px 0 0">Local data lives in <code>data/deskpilot-store.enc.json</code> (AES-256-GCM).</p>
       </div>
     </div>
+    <div class="card" style="margin-top:18px">
+      <h3 id="download-version">Latest Windows download</h3>
+      <div class="row" id="download-options">
+        <a class="btn btn-primary" href="https://github.com/amr-dev-git/deskpilot/releases/latest" target="_blank" rel="noopener">Download latest Windows release</a>
+      </div>
+    </div>
     <div class="facts">
       <div><b>MIT</b><span>License</span></div>
       <div><b>4</b><span>Operating modes</span></div>
@@ -507,7 +513,7 @@ DESKPILOT_MCP_TOKEN=change-me
       <svg class="big" aria-hidden="true"><use href="#drop"/></svg>
       <h2>Your PC, by voice. Free.</h2>
       <p class="lede">Install it, add your model keys, and talk. Windows with Node.js 22 or later.</p>
-      <div class="row"><a class="btn btn-primary" href="https://github.com/amr-dev-git/deskpilot/releases/latest/download/DeskPilot-0.2.0-win-x64-Setup.exe" target="_blank" rel="noopener">Download for Windows</a><a class="btn btn-line" href="https://github.com/amr-dev-git/deskpilot/releases/latest" target="_blank" rel="noopener">All downloads</a></div>
+      <div class="row"><a class="btn btn-primary" id="cta-download" href="https://github.com/amr-dev-git/deskpilot/releases/latest" target="_blank" rel="noopener">Download for Windows</a><a class="btn btn-line" href="https://github.com/amr-dev-git/deskpilot/releases/latest" target="_blank" rel="noopener">All downloads</a></div>
     </div>
   </div>
 </section>
@@ -564,6 +570,38 @@ DESKPILOT_MCP_TOKEN=change-me
       setTimeout(function(){b.textContent='Copy'},1600);
     });
   });
+
+  // Resolve the newest public release asset at page load, so a release update
+  // does not require a landing-page code change.
+  fetch('https://api.github.com/repos/amr-dev-git/deskpilot/releases/latest')
+    .then(function(r){if(!r.ok) throw new Error('release lookup failed'); return r.json()})
+    .then(function(release){
+      var assets=release.assets||[], options=document.getElementById('download-options'),
+          setup=assets.find(function(a){return /win-x64-Setup\.exe$/i.test(a.name)}),
+          portable=assets.find(function(a){return /win-x64-Portable\.exe$/i.test(a.name)}),
+          arm=assets.find(function(a){return /win-arm64-Setup\.exe$/i.test(a.name)});
+      var x64=setup||portable;
+      if(x64){
+        ['nav-download','hero-download','cta-download'].forEach(function(id){
+          var link=document.getElementById(id); if(link) link.href=x64.browser_download_url;
+        });
+      }
+      if(options && (setup||portable||arm)){
+        options.innerHTML='';
+        [setup,portable,arm].filter(function(a){return !!a}).forEach(function(asset){
+          var link=document.createElement('a');
+          link.className='btn '+(asset===x64?'btn-primary':'btn-line');
+          link.href=asset.browser_download_url;
+          link.target='_blank'; link.rel='noopener';
+          if(/Portable/i.test(asset.name)) link.textContent='Download portable (x64)';
+          else if(/arm64/i.test(asset.name)) link.textContent='Download installer (ARM64)';
+          else link.textContent='Download installer (x64)';
+          options.appendChild(link);
+        });
+      }
+      var version=document.getElementById('download-version');
+      if(version && release.tag_name) version.textContent='Latest Windows download - '+release.tag_name;
+    }).catch(function(){});
 })();
 </script>
 </body>
